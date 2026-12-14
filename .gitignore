@@ -1,0 +1,23 @@
+# Environment secrets
+.env
+backend/.env
+*.env.local
+
+# Python & uv
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Local SQLite databases
+backend/data/*.db
+
+# Node / Electron / Frontend (Phase 2B)
+node_modules/
+dist/
+desktop/node_modules/
+desktop/dist/
+desktop/dist-electron/
+desktop/.vite/
+*.tsbuildinfo

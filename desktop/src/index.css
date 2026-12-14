@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f6f5f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eeece5;
+  --color-rule: #dfddd6;
+  --color-graphite: #14161a;
+  --color-graphite-elevated: #1e2229;
+  --color-ink: #181a1f;
+  --color-muted-ink: #5b616e;
+  --color-forest: #0f766e;
+  --color-crimson: #c81e1e;
+  --color-amber-warn: #b45309;
+  --color-blueprint: #1d4ed8;
+
+  --font-sans: "IBM Plex Sans", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bg-drafting-grid {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(to right, rgba(223, 221, 214, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(223, 221, 214, 0.45) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Industrial Forensic Markdown & Tiptap Prose Styles */
+.forensic-prose,
+.tiptap-doc .ProseMirror {
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.tiptap-doc .ProseMirror {
+  outline: none;
+  min-height: 460px;
+}
+
+.tiptap-doc .ProseMirror:focus {
+  outline: none;
+}
+
+.forensic-prose h1,
+.tiptap-doc .ProseMirror h1 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  padding-bottom: 0.5rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 2px solid var(--color-rule);
+}
+
+.forensic-prose h2,
+.tiptap-doc .ProseMirror h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin-top: 1.35rem;
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.forensic-prose h3,
+.tiptap-doc .ProseMirror h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-blueprint);
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.forensic-prose h4,
+.tiptap-doc .ProseMirror h4 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted-ink);
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.forensic-prose p,
+.tiptap-doc .ProseMirror p {
+  margin-top: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+.forensic-prose ul,
+.tiptap-doc .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-top: 0.3rem;
+  margin-bottom: 0.6rem;
+}
+
+.forensic-prose ol,
+.tiptap-doc .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin-top: 0.3rem;
+  margin-bottom: 0.6rem;
+}
+
+.forensic-prose li,
+.tiptap-doc .ProseMirror li {
+  margin-top: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+
+.forensic-prose li > ul,
+.forensic-prose li > ol,
+.tiptap-doc .ProseMirror li > ul,
+.tiptap-doc .ProseMirror li > ol {
+  margin-top: 0.2rem;
+  margin-bottom: 0.25rem;
+}
+
+.forensic-prose blockquote,
+.tiptap-doc .ProseMirror blockquote {
+  border-left: 3px solid var(--color-blueprint);
+  background-color: var(--color-paper);
+  padding: 0.4rem 0.75rem;
+  margin: 0.65rem 0;
+  color: var(--color-muted-ink);
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.forensic-prose code,
+.tiptap-doc .ProseMirror code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 0.25rem;
+  padding: 0.08rem 0.32rem;
+  color: var(--color-ink);
+}
+
+.forensic-prose pre,
+.tiptap-doc .ProseMirror pre {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background-color: var(--color-graphite);
+  color: #f6f5f1;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.375rem;
+  overflow-x: auto;
+  margin: 0.65rem 0;
+}
+
+.forensic-prose pre code,
+.tiptap-doc .ProseMirror pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+.forensic-prose hr,
+.tiptap-doc .ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--color-rule);
+  margin: 0.9rem 0;
+}
+
+.forensic-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.65rem 0;
+  font-size: 0.75rem;
+}
+
+.forensic-prose th,
+.forensic-prose td {
+  border: 1px solid var(--color-rule);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.forensic-prose th {
+  background-color: var(--color-paper);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.forensic-prose .katex-display {
+  margin: 0.65rem 0;
+  padding: 0.55rem 0.75rem;
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 0.375rem;
+  overflow-x: auto;
+}

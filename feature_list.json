@@ -1,0 +1,98 @@
+{
+  "project": "quality-8d-agent",
+  "schema_version": "1.0",
+  "active_feature_rule": "At most ONE feature may have status='in_progress' at any time.",
+  "features": [
+    {
+      "id": "F-01",
+      "name": "阶段一痛点建模与信任边界文档",
+      "description": "产出 docs/01-domain-pain-points.md 与 docs/02-trust-and-boundaries.md，确立汽车 Tier-2 精密注塑与嵌件装配厂画像、PP-01~05 痛点及 FM-01~04 信任防线。",
+      "status": "done",
+      "dependencies": []
+    },
+    {
+      "id": "F-02",
+      "name": "阶段一模拟数据、Eval 规范与黑箱蓝图",
+      "description": "产出 docs/03-data-and-eval-spec.md 与 docs/04-agent-blueprint-and-portfolio-map.md，定义 DS-01~05、CASE-01~04、EVAL-01~04 与 CAP-01~06 端到端追溯矩阵。",
+      "status": "done",
+      "dependencies": ["F-01"]
+    },
+    {
+      "id": "F-03",
+      "name": "SQLite 五表模拟工厂与混合检索仓库",
+      "description": "实现 backend/src/quality_8d_agent/db/（schema.py, seed.py, repository.py），写入 94 行数据（CASE-01~05 + 60+ 背景噪音）并支持外键 SQL + 中文 bigram/BM25 + 可选 Embedding 检索。",
+      "status": "done",
+      "dependencies": ["F-02"]
+    },
+    {
+      "id": "F-04",
+      "name": "CAP-03 100% 只读工具层与多协议 LLM 客户端",
+      "description": "实现 tools/registry.py（5 只读查询工具 + submit_d4_investigation）与 llm/（OpenAICompatibleClient, ScriptedLLMClient, EmbeddingClient）。",
+      "status": "done",
+      "dependencies": ["F-03"]
+    },
+    {
+      "id": "F-05",
+      "name": "CAP-04 纯 Python 确定性硬校验与有界自修复",
+      "description": "实现 engine/verifier.py 与 engine/planner.py，强制主键核验、时间线截止、实体交集、双根因、4维覆盖与 max_repairs=2 / max_steps=10 熔断。",
+      "status": "done",
+      "dependencies": ["F-04"]
+    },
+    {
+      "id": "F-06",
+      "name": "显式 8D 状态机、三道人工门控与记忆闭环",
+      "description": "实现 engine/containment.py、state_machine.py、report_builder.py，支撑 D3 围堵、NEED_INFO 挂起/恢复及 CASE-02 -> DS-05 -> CASE-05 记忆闭环。",
+      "status": "done",
+      "dependencies": ["F-05"]
+    },
+    {
+      "id": "F-07",
+      "name": "双轨消融评测、FastAPI 契约与 q8d CLI",
+      "description": "实现 eval/（benchmark.py, runner.py）、api/app.py（REST + SSE + Tiptap edited_report_markdown）、cli.py 与 31 项离线 pytest 单测。",
+      "status": "done",
+      "dependencies": ["F-06"]
+    },
+    {
+      "id": "F-08",
+      "name": "智谱 GLM 默认接入与密钥防泄漏路由",
+      "description": "更新 config.py 按端点安全路由（bigmodel.cn/z.ai vs dashscope）、client.py 默认 glm-4-plus、.env.example 与 .gitignore 防提交。",
+      "status": "done",
+      "dependencies": ["F-07"]
+    },
+    {
+      "id": "F-09",
+      "name": "GLM 实弹召回调优与第二轮消融验证",
+      "description": "针对首轮 eval_ablation_20261213_160903.json 暴露的 CASE-03/05 压线 PASS 过度拒答与 CASE-01 流出原因混用历史话术问题进行通用优化，在守住 EVAL-02=100% 与 EVAL-03=0% 前提下将 EVAL-01 提升至 100% 并更新 README.md。",
+      "status": "pending",
+      "dependencies": ["F-08"]
+    },
+    {
+      "id": "F-10",
+      "name": "阶段 2B desktop/ Electron + React 基础工程脚手架",
+      "description": "使用 Bun + Electron(TS/esbuild) + React(Vite) + Tailwind v4 + shadcn/ui + Framer Motion 搭建桌面端骨架与后端进程管理。",
+      "status": "done",
+      "dependencies": ["F-07"]
+    },
+    {
+      "id": "F-11",
+      "name": "桌面端 SSE 实时取证轨迹与三道人工门控流",
+      "description": "对接 FastAPI REST/SSE 接口，实现 8D 状态机可视化、原始单据抽屉溯源、NEED_INFO 线下补查录入与 Gate1/2/3 审批交互。",
+      "status": "done",
+      "dependencies": ["F-10"]
+    },
+    {
+      "id": "F-12",
+      "name": "Tiptap 8D 报告编辑器与消融评测看板联调",
+      "description": "集成 Tiptap（支持 edited_report_markdown 提交）与 react-markdown/KaTeX 消融评测展示面板，完成端到端桌面验收。",
+      "status": "done",
+      "dependencies": ["F-11"]
+    },
+    {
+      "id": "F-13",
+      "name": "桌面端可选离线演示模式、工程收口与 Git 初始化",
+      "description": "新增桌面端/后端可选离线剧本演示模式（不改动默认 Live 行为）、将 desktop 校验纳入 init.ps1、更新根 README.md 阶段 2B 文档、修复 cli.py 过时提示文案与冗余离线归档，并初始化 Git 仓库准备推 GitHub。",
+      "status": "done",
+      "dependencies": ["F-12"]
+    }
+  ]
+}
