@@ -107,6 +107,13 @@
       "description": "新增一键重置工厂库与界面触发离线消融评测接口/交互、SSE 时间轴自动滚动、标准化 8D 报告打印/导出 PDF 样式，并补齐持久化 desktop bun test 单元测试纳入 init 门控。",
       "status": "done",
       "dependencies": ["F-14"]
+    },
+    {
+      "id": "F-16",
+      "name": "GitHub 作品集门面与持续集成（CI）",
+      "description": "新增 GitHub Actions 双端 CI（.github/workflows/ci.yml）、.gitattributes、MIT LICENSE，并在 README.md 补齐状态/技术徽章与 Mermaid 系统架构/三道门控状态机流程图。",
+      "status": "done",
+      "dependencies": ["F-15"]
     }
   ]
 }

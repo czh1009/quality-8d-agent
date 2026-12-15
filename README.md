@@ -1,5 +1,10 @@
 # 传统制造「质量异常与客诉（8D）根因排查」AI Agent 作品集（`quality-8d-agent`）
 
+[![CI](https://github.com/czh1009/quality-8d-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/czh1009/quality-8d-agent/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Electron & React 19](https://img.shields.io/badge/Desktop-Electron%2033%20%2B%20React%2019-0F766E)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
 > **项目定位**：瞄准 **AI Agent 应用开发工程师** 面试作品集项目，聚焦 **汽车零部件 Tier-2 精密注塑与嵌件装配厂** 的真实高频刚需——用多步侦探推理型 AI Agent，把传统质量工程师 **6–12 小时跨 5 类台账人肉拼凑 8D 证据链** 的痛点，压缩为 **5 分钟可审计、零无据幻觉、缺证据敢拒答的白箱排查简报**。
 
 ---
@@ -8,7 +13,28 @@
 
 - **阶段一（已完成）**：业务痛点深度建模、信任边界设计、高保真模拟数据与评测规范、Agent 顶层黑箱蓝图（见 `docs/01`~`docs/04`，保持只读归档）。
 - **阶段二 A（已完成编码、全量离线验证、通用护栏优化、工程韧性与智谱 GLM 实弹消融评测）**：基于 Python 3.11 + `uv` 完成手写显式状态机（含 `D4_INVESTIGATE` 异常安全回滚与 `ERROR` 审计）、SQLite WAL 持久化、纯 Python 确定性护栏（`CAP-04`）、LLM 指数退避重试与全链路 Token/耗时可观测、`EVAL-01`~`EVAL-04` 消融评测套件、FastAPI REST/SSE 服务与 `q8d` CLI（支持默认 `live` 与可选零额度 `offline_demo` 模式）。
-- **阶段二 B（已完成，`desktop/` 现代桌面端工作台 `F-10`~`F-14`）**：基于 **Bun + Electron (`33.4.11`) + React 19 (`Vite 6`) + Tailwind CSS v4 + shadcn/ui + Framer Motion + Tiptap v3 + `KaTeX`** 构建的精密质量取证桌面端工作台，自动托管本地 FastAPI 侧车并打通 SSE 实时取证轨迹、原始单据抽屉溯源、三道人工门控、异常回滚重试提示与 Token/耗时遥测、Tiptap 报告修订持久化、消融评测看板及可选离线演示剧本切换。
+- **阶段二 B（已完成，`desktop/` 现代桌面端工作台 `F-10`~`F-16`）**：基于 **Bun + Electron (`33.4.11`) + React 19 (`Vite 6`) + Tailwind CSS v4 + shadcn/ui + Framer Motion + Tiptap v3 + `KaTeX`** 构建的精密质量取证桌面端工作台，自动托管本地 FastAPI 侧车并打通 SSE 实时取证轨迹（自动滚动）、原始单据抽屉溯源、三道人工门控、异常回滚重试提示与 Token/耗时遥测、Tiptap 报告修订与 A4 PDF 打印、消融评测看板一键复测、一键重置演示库及可选离线演示剧本切换。
+
+---
+
+## 顶层架构与三道人工门控状态机
+
+```mermaid
+flowchart LR
+  UI["Electron + React 19 + Tiptap Desktop"] -->|"REST / Named SSE"| API["FastAPI API & SQLite WAL"]
+  API --> SM["Explicit 8D State Machine (CAP-05 / CAP-06)"]
+  SM --> D3["INTAKE -> DRAFT_D3 -> GATE1_D3"]
+  D3 -->|"Human Gate 1 Approved"| D4["D4_INVESTIGATE (CAP-02 + Read-Only Tools CAP-03)"]
+  D4 -->|"CAP-04 Deterministic Verifier"| GATE{"Pass & Sufficient?"}
+  GATE -->|"LLM Transient/Fatal Error"| ROLL["Crash-Safe Rollback + ERROR Event"]
+  ROLL -.->|"Retry"| D4
+  GATE -->|"Missing Evidence / Budget Exhausted"| NI["NEED_INFO (Offline Follow-Up Checklist)"]
+  NI -->|"Human Submits Paper/Lab Note"| D4
+  GATE -->|"Pass"| G2["GATE2_D4 (Root Cause + Tiptap Revision)"]
+  G2 -->|"Reject with Instruction"| D4
+  G2 -->|"Approve"| G3["DRAFT_D5_7 -> GATE3_CLOSE"]
+  G3 -->|"verified_by_human = True"| WB["WRITE_BACK -> DS-05 Archive -> CLOSED"]
+```
 
 ---
 
@@ -44,10 +70,10 @@
 | 模块 | 职责与核心设计 |
 | :--- | :--- |
 | `electron/` (`backendManager.ts`, `preload.ts`, `main.ts`) | 自动复用或拉起本地 `uv run q8d serve` 侧车服务，经 `node:http` 绕过本地代理探测 `/health`，退出时清理 Windows 进程树，通过 `contextIsolation` 暴露 `window.desktopBridge`。 |
-| `src/lib/` (`api.ts`, `markdown.ts`) & `src/types/api.ts` | 强类型 REST/SSE 客户端（显式监听 8 类具名 SSE 事件并支持断线 catch-up 合并），以及无转义括号、支持嵌套引用列表与 `[DS-XX / ID]` 识别的确定性 Markdown ↔ Tiptap 转换器。 |
-| `src/components/workbench/` (`EvidenceChip`, `EvidenceDrawer`, `EventTimeline`, `HumanGatePanel`, `ReportEditorPanel`) | 8D 实时取证轨迹、`DS-01~05`/`OFFLINE` 原始单据溯源抽屉（含完工时间线冲突检验与未审核草稿 `404` 隔离）、三道人工审批门控、`NEED_INFO` 现场补查恢复、以及 Tiptap v3 富文本/白箱预览/原文三态编辑器（在 Gate 2/3 自动提交 `edited_report_markdown`）。 |
-| `src/components/eval/EvalDashboard.tsx` | 消融评测看板：支持 `LIVE`/`OFFLINE` 归档筛选、`Baseline` vs `Full (CAP-04)` 五维 KPI 对比条、`CASE-01~05` 逐案明细与 `judge_rationale` 展开、以及 `KaTeX` 渲染的 `EVAL-01~04` 公式定义卡。 |
-| `src/App.tsx` & `vite.config.ts` | 工业图纸风双栏取证工作台（支持「实弹 LLM / 离线演示剧本」与「CAP-04 护栏 / Baseline」即时切换）与 `manualChunks` 生产分包构建。 |
+| `src/lib/` (`api.ts`, `events.ts`, `markdown.ts`) & `src/types/api.ts` | 强类型 REST/SSE 客户端（显式监听 8 类具名 SSE 事件、断线 catch-up 与 `mergeEvents` 去重合并），以及无转义括号、支持嵌套引用列表与 `[DS-XX / ID]` 识别的确定性 Markdown ↔ Tiptap 转换器。 |
+| `src/components/workbench/` (`EvidenceChip`, `EvidenceDrawer`, `EventTimeline`, `HumanGatePanel`, `ReportEditorPanel`) | 8D 实时取证轨迹（自动滚动）、`DS-01~05`/`OFFLINE` 原始单据溯源抽屉（含完工时间线冲突检验与未审核草稿 `404` 隔离）、三道人工审批门控、`NEED_INFO` 现场补查恢复、以及 Tiptap v3 三态编辑器（支持 Gate 2/3 提交 `edited_report_markdown`、`.md` 导出与 `@media print` 标准化 A4 PDF 打印）。 |
+| `src/components/eval/EvalDashboard.tsx` | 消融评测看板：支持 `LIVE`/`OFFLINE` 归档筛选、一键界面触发离线消融评测、`Baseline` vs `Full (CAP-04)` 五维 KPI 与 Token/耗时遥测对比、`CASE-01~05` 逐案明细展开、以及 `KaTeX` 渲染的 `EVAL-01~04` 公式定义卡。 |
+| `src/App.tsx` & `src/__tests__/workbench.test.ts` | 工业图纸风双栏取证工作台（支持「实弹 LLM / 离线演示剧本」、「CAP-04 护栏 / Baseline」切换与一键重置演示库），配套 `bun test` 前端单元测试与 `vite.config.ts` `manualChunks` 分包构建。 |
 
 ---
 
@@ -106,16 +132,17 @@ bun run start
 - `POST /api/runs/{run_id}/gate2`：人工审核 D4 根因（支持驳回重查或提交 `edited_report_markdown` 保留修订并生成 `D5-D7`）。
 - `POST /api/runs/{run_id}/gate3`：最终签发结案（`verified_by_human=True` 时写回 `DS-05`，并可提交最终版 `edited_report_markdown`）。
 - `GET /api/records/{source_id}/{record_id}`：原始证据溯源抽屉接口（未核实 `DS-05` 草稿 `8D-2026-DRAFT-99` 返回 `404`）。
-- `GET /api/eval-reports`、`GET /api/eval-reports/latest`：读取 `backend/eval_reports/` 中的历史及最新消融评测 JSON 报告。
+- `GET /api/eval-reports`、`GET /api/eval-reports/latest`、`POST /api/eval-reports/run-offline`：读取历史/最新消融评测 JSON 报告，或在界面一键触发离线消融并刷新归档。
+- `POST /api/demo/reset-db`：一键重置 94 行模拟工厂数据库并清空运行记录，方便面试连续重演全流程。
 
 ---
 
 ## 六、已验证测试与评测结果
 
 ### 1. 离线测试、数据库初始化与桌面端构建
-- **`uv run pytest -v`**：**38 passed**（覆盖 `tests/conftest.py` 及 `test_db_and_retrieval.py`、`test_verifier.py`、`test_state_machine_offline.py`、`test_eval_offline.py`、`test_api.py`、`test_edge_cases_challenger.py`、`test_resilience_observability.py` 共 7 个测试模块，含流出原因内部防线校验、多端点密钥脱敏隔离、零 API Key `offline_demo`、SQLite WAL、LLM 指数退避、异常安全回滚恢复与全链路 Token/耗时统计）。
+- **`uv run pytest -v`**：**39 passed**（覆盖 `tests/conftest.py` 及 `test_db_and_retrieval.py`、`test_verifier.py`、`test_state_machine_offline.py`、`test_eval_offline.py`、`test_api.py`、`test_edge_cases_challenger.py`、`test_resilience_observability.py` 共 7 个测试模块，含流出原因内部防线校验、多端点密钥脱敏隔离、零 API Key `offline_demo`、演示一键重置与离线评测接口、SQLite WAL、LLM 指数退避、异常安全回滚恢复与全链路 Token/耗时统计）。
 - **`uv run q8d init-db --reset`**：共写入 **94 条**模拟工厂数据（`complaints_inspection`: **24**、`production_ecn`: **25**、`maintenance_logs`: **21**、`iqc_materials`: **19**、`historical_8d_archive`: **5**，含 `CASE-01`~`CASE-05` 及 60+ 条背景噪音与干扰陷阱记录）。
-- **桌面端校验（`cd desktop; bun run typecheck && bun run build`）**：TypeScript 0 错误；`esbuild` 产出 Electron 主进程与预加载产物，`vite build` 通过 `manualChunks` 零警告完成分包构建。
+- **桌面端校验（`cd desktop; bun test && bun run typecheck && bun run build`）**：`bun test` **5 pass (25 expect())**；TypeScript 0 错误；`esbuild` 产出 Electron 主进程与预加载产物，`vite build` 通过 `manualChunks` 零警告完成分包构建。
 
 ### 2. 离线消融评测实测（`uv run q8d eval --mode ablation --offline`）
 
