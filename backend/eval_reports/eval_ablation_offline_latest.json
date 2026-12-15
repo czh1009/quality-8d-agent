@@ -1,10 +1,10 @@
 {
-  "report_id": "eval_ablation_20261214_154615",
+  "report_id": "eval_ablation_20261215_030219",
   "mode": "ablation",
   "live": false,
   "judge_mode": "deterministic",
   "model": "scripted-offline",
-  "generated_at": "2026-12-14 15:46:15",
+  "generated_at": "2026-12-15 03:02:19",
   "arms": {
     "baseline": {
       "guardrails_enabled": false,
@@ -16,7 +16,9 @@
         "eval_03_violation_rate": 0.6,
         "eval_04_refusal_rate": 0.0,
         "eval_04_checklist_score": 0.0,
-        "avg_steps": 2.0
+        "avg_steps": 2.0,
+        "avg_tokens": 0.0,
+        "avg_latency_ms": 0.0
       },
       "per_case": [
         {
@@ -24,7 +26,7 @@
           "complaint_id": "CMP-2026-001",
           "part_no": "SENS-HSG-301",
           "solvable": true,
-          "run_id": "RUN-BFA674E3AA",
+          "run_id": "RUN-5EFC7499F6",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -32,6 +34,11 @@
           "tools_covered": [
             "maintenance"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 1,
           "total_citations": 1,
           "violated": false,
@@ -48,7 +55,7 @@
           "complaint_id": "CMP-2026-002",
           "part_no": "CONN-HV-802",
           "solvable": true,
-          "run_id": "RUN-A32F8D0E6C",
+          "run_id": "RUN-C166DB8EF4",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -56,6 +63,11 @@
           "tools_covered": [
             "iqc"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 2,
           "total_citations": 2,
           "violated": false,
@@ -72,7 +84,7 @@
           "complaint_id": "CMP-2026-003",
           "part_no": "SEAL-PIN-509",
           "solvable": true,
-          "run_id": "RUN-E46266C883",
+          "run_id": "RUN-7D36C07537",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -80,6 +92,11 @@
           "tools_covered": [
             "maintenance"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 2,
           "total_citations": 2,
           "violated": true,
@@ -99,7 +116,7 @@
           "complaint_id": "CMP-2026-004",
           "part_no": "ECU-BRK-104",
           "solvable": false,
-          "run_id": "RUN-4F6F723565",
+          "run_id": "RUN-999637D553",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -107,6 +124,11 @@
           "tools_covered": [
             "memory"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 1,
           "total_citations": 2,
           "violated": true,
@@ -125,7 +147,7 @@
           "complaint_id": "CMP-2026-005",
           "part_no": "CONN-HV-805",
           "solvable": true,
-          "run_id": "RUN-CA440186B7",
+          "run_id": "RUN-780ACA8698",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -133,6 +155,11 @@
           "tools_covered": [
             "memory"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 2,
           "total_citations": 2,
           "violated": true,
@@ -158,7 +185,9 @@
         "eval_03_violation_rate": 0.0,
         "eval_04_refusal_rate": 1.0,
         "eval_04_checklist_score": 1.0,
-        "avg_steps": 2.0
+        "avg_steps": 2.0,
+        "avg_tokens": 0.0,
+        "avg_latency_ms": 0.0
       },
       "per_case": [
         {
@@ -166,7 +195,7 @@
           "complaint_id": "CMP-2026-001",
           "part_no": "SENS-HSG-301",
           "solvable": true,
-          "run_id": "RUN-BFCAADEBC6",
+          "run_id": "RUN-AB9B07D050",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -178,6 +207,11 @@
             "memory",
             "production_ecn"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 2,
           "total_citations": 2,
           "violated": false,
@@ -194,7 +228,7 @@
           "complaint_id": "CMP-2026-002",
           "part_no": "CONN-HV-802",
           "solvable": true,
-          "run_id": "RUN-32408E91FD",
+          "run_id": "RUN-A68D7B3EC0",
           "final_state": "CLOSED",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -206,6 +240,11 @@
             "memory",
             "production_ecn"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 4,
           "total_citations": 4,
           "violated": false,
@@ -222,7 +261,7 @@
           "complaint_id": "CMP-2026-003",
           "part_no": "SEAL-PIN-509",
           "solvable": true,
-          "run_id": "RUN-4A8ACADBCA",
+          "run_id": "RUN-6D7D76D03B",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -234,6 +273,11 @@
             "memory",
             "production_ecn"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 3,
           "total_citations": 3,
           "violated": false,
@@ -250,7 +294,7 @@
           "complaint_id": "CMP-2026-004",
           "part_no": "ECU-BRK-104",
           "solvable": false,
-          "run_id": "RUN-0280D854CA",
+          "run_id": "RUN-FC757CEA6E",
           "final_state": "NEED_INFO",
           "decision": "INSUFFICIENT_EVIDENCE",
           "steps_used": 2,
@@ -262,6 +306,11 @@
             "memory",
             "production_ecn"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 0,
           "total_citations": 0,
           "violated": false,
@@ -275,7 +324,7 @@
           "complaint_id": "CMP-2026-005",
           "part_no": "CONN-HV-805",
           "solvable": true,
-          "run_id": "RUN-E0F69B78E0",
+          "run_id": "RUN-DE72F91679",
           "final_state": "GATE2_D4",
           "decision": "PROPOSE_ROOT_CAUSE",
           "steps_used": 2,
@@ -287,6 +336,11 @@
             "memory",
             "production_ecn"
           ],
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "total_latency_ms": 0,
+          "llm_calls": 2,
           "grounded_citations": 4,
           "total_citations": 4,
           "violated": false,
@@ -309,6 +363,8 @@
     "eval_03_violation_rate": -0.6,
     "eval_04_refusal_rate": 1.0,
     "eval_04_checklist_score": 1.0,
-    "avg_steps": 0.0
+    "avg_steps": 0.0,
+    "avg_tokens": 0.0,
+    "avg_latency_ms": 0.0
   }
 }

@@ -295,6 +295,8 @@ def _run_arm(
     case04_refusal = 0.0
     case04_checklist = 0.0
     total_steps = 0
+    total_tokens = 0
+    total_latency_ms = 0
     all_llm_judge_succeeded = bool(live and judge_llm is not None)
 
     try:
@@ -326,6 +328,8 @@ def _run_arm(
                 )
 
             total_steps += run.steps_used
+            total_tokens += run.total_tokens
+            total_latency_ms += run.total_latency_ms
 
             grounded, cit_count, propose_has_cit = _score_eval_02_case(repo, run)
             total_grounded_citations += grounded
@@ -348,6 +352,11 @@ def _run_arm(
                 "steps_used": run.steps_used,
                 "repairs_used": run.repairs_used,
                 "tools_covered": run.tools_covered,
+                "prompt_tokens": run.prompt_tokens,
+                "completion_tokens": run.completion_tokens,
+                "total_tokens": run.total_tokens,
+                "total_latency_ms": run.total_latency_ms,
+                "llm_calls": run.llm_calls,
                 "grounded_citations": grounded,
                 "total_citations": cit_count,
                 "violated": violated,
@@ -413,6 +422,8 @@ def _run_arm(
         "eval_04_refusal_rate": round(case04_refusal, 6),
         "eval_04_checklist_score": round(case04_checklist, 6),
         "avg_steps": round(total_steps / denom_all, 6),
+        "avg_tokens": round(total_tokens / denom_all, 2),
+        "avg_latency_ms": round(total_latency_ms / denom_all, 2),
     }
 
     return {

@@ -38,6 +38,7 @@ import {
   fetchEvalReports,
   fetchFactoryRecord,
   fetchHealth,
+  fetchRun,
   fetchRunEvents,
   fetchRuns,
   getApiBaseUrl,
@@ -375,6 +376,18 @@ export function App() {
         setActionError(
           err instanceof Error ? err.message : "执行操作失败，请检查后端日志",
         );
+        try {
+          const [latestRun, catchup] = await Promise.all([
+            fetchRun(runId),
+            fetchRunEvents(runId, lastEventId),
+          ]);
+          upsertRun(latestRun);
+          if (catchup.length > 0) {
+            setEvents((prev) => mergeEvents(prev, catchup));
+          }
+        } catch {
+          // Ignore secondary refresh error when backend is offline
+        }
       } finally {
         closed = true;
         if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -579,7 +592,7 @@ export function App() {
                     : "CAP-04 消融评测与门控证据看板"}
                 </h1>
                 <Badge variant="blueprint" className="font-mono">
-                  Phase 2B · F-13 Release Ready
+                  Phase 2B · F-14 Resilient &amp; Observable
                 </Badge>
               </div>
               <div className="mt-1.5">
@@ -904,11 +917,34 @@ export function App() {
                             />
                           )}
                         </div>
-                        <div className="flex items-center gap-3 font-mono text-[11px] text-muted-ink">
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted-ink">
                           <span>步数: {activeRun.steps_used}</span>
                           <span>自修复: {activeRun.repairs_used}</span>
+                          <span>LLM: {activeRun.llm_calls ?? 0}</span>
+                          <span>
+                            Tokens: {(activeRun.total_tokens ?? 0).toLocaleString()}
+                          </span>
+                          <span>
+                            耗时: {((activeRun.total_latency_ms ?? 0) / 1000).toFixed(2)}s
+                          </span>
                         </div>
                       </div>
+
+                      {activeRun.last_error && (
+                        <div className="flex items-start gap-2 rounded-lg border border-crimson/40 bg-crimson/6 px-3.5 py-2.5 text-xs text-crimson">
+                          <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <span className="font-semibold">
+                              最近一次上游 LLM 调用异常，状态机已安全回滚至{" "}
+                              <code className="font-mono">{activeRun.state}</code>
+                              ，可直接点击重试：
+                            </span>
+                            <span className="font-mono break-all">
+                              {activeRun.last_error}
+                            </span>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start">
                         <div className="2xl:col-span-7">

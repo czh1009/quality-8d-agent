@@ -162,6 +162,12 @@ class CaseRunRecord(BaseModel):
     steps_used: int = 0
     repairs_used: int = 0
     tools_covered: list[str] = Field(default_factory=list)
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    total_latency_ms: int = 0
+    llm_calls: int = 0
+    last_error: str | None = None
     memory_written_case_id: str | None = None
     created_at: str = Field(default_factory=utc_now_iso)
     updated_at: str = Field(default_factory=utc_now_iso)

@@ -39,6 +39,14 @@ class RunNotFoundError(KeyError):
     """Raised when a run_id does not exist in agent_runs."""
 
 
+class InvestigationExecutionError(RuntimeError):
+    """Raised when D4 investigation fails cleanly after crash-safe state rollback."""
+
+    def __init__(self, message: str, run: CaseRunRecord) -> None:
+        super().__init__(message)
+        self.run = run
+
+
 class Quality8DStateMachine:
     """Explicit state machine managing 8D workflow, HITL gates, and gated DS-05 write-back."""
 
@@ -136,34 +144,74 @@ class Quality8DStateMachine:
             return self.llm
         return create_llm_client(self.settings)
 
+    def _sanitize_error_message(self, exc: Exception) -> str:
+        msg = str(exc).strip() or exc.__class__.__name__
+        api_key = self.settings.resolve_api_key()
+        if api_key and api_key in msg:
+            msg = msg.replace(api_key, "[REDACTED]")
+        return msg
+
     def _execute_d4(
         self,
         run: CaseRunRecord,
         complaint: dict[str, Any],
         extra_instruction: str = "",
+        rollback_state: RunState | None = None,
     ) -> CaseRunRecord:
-        llm = self._resolve_llm(run)
         batch_wo = self._resolve_batch_wo(str(complaint.get("batch_id", "")).strip())
-        planner = InvestigationPlanner(
-            llm=llm,
-            repo=self.repo,
-            registry=self.registry,
-            verifier=self.verifier,
-            max_steps=self.settings.max_steps,
-            max_repairs=self.settings.max_repairs,
-        )
-        outcome = planner.run_d4(
-            run=run,
-            complaint=complaint,
-            batch_wo=batch_wo,
-            on_event=lambda ev: self.repo.append_event(ev),
-            extra_instruction=extra_instruction,
-        )
+        try:
+            llm = self._resolve_llm(run)
+            planner = InvestigationPlanner(
+                llm=llm,
+                repo=self.repo,
+                registry=self.registry,
+                verifier=self.verifier,
+                max_steps=self.settings.max_steps,
+                max_repairs=self.settings.max_repairs,
+            )
+            outcome = planner.run_d4(
+                run=run,
+                complaint=complaint,
+                batch_wo=batch_wo,
+                on_event=lambda ev: self.repo.append_event(ev),
+                extra_instruction=extra_instruction,
+            )
+        except Exception as exc:
+            safe_msg = self._sanitize_error_message(exc)
+            run.last_error = safe_msg
+            target_state = rollback_state if rollback_state is not None else run.state
+            self._emit(
+                run,
+                "ERROR",
+                {
+                    "error": safe_msg,
+                    "phase": "D4_INVESTIGATE",
+                    "rollback_to": target_state.value,
+                },
+                step_no=run.steps_used,
+            )
+            if rollback_state is not None:
+                self._transition(
+                    run,
+                    rollback_state,
+                    reason=f"D4 execution failed; safely rolled back to {rollback_state.value}",
+                    step_no=run.steps_used,
+                )
+            else:
+                self.repo.save_run(run)
+            raise InvestigationExecutionError(safe_msg, run=run) from exc
+
+        run.last_error = None
         run.d4_submission = outcome.submission
         run.last_verification = outcome.verification
         run.steps_used += outcome.steps_used
         run.repairs_used += outcome.repairs_used
         run.tools_covered = outcome.tools_covered
+        run.prompt_tokens += outcome.prompt_tokens
+        run.completion_tokens += outcome.completion_tokens
+        run.total_tokens += outcome.total_tokens
+        run.total_latency_ms += outcome.total_latency_ms
+        run.llm_calls += outcome.llm_calls
 
         if run.guardrails_enabled and (
             outcome.forced_need_info or outcome.submission.decision == "INSUFFICIENT_EVIDENCE"
@@ -295,7 +343,7 @@ class Quality8DStateMachine:
             RunState.D4_INVESTIGATE,
             reason=note or "Gate 1 approved; starting D4 multi-step investigation",
         )
-        return self._execute_d4(run, complaint)
+        return self._execute_d4(run, complaint, rollback_state=RunState.GATE1_D3)
 
     def submit_offline_evidence(
         self,
@@ -337,7 +385,7 @@ class Quality8DStateMachine:
             RunState.D4_INVESTIGATE,
             reason=f"Offline evidence {note_id} submitted; resuming D4 investigation",
         )
-        return self._execute_d4(run, complaint)
+        return self._execute_d4(run, complaint, rollback_state=RunState.NEED_INFO)
 
     def approve_gate2(
         self,
@@ -378,7 +426,12 @@ class Quality8DStateMachine:
                 RunState.D4_INVESTIGATE,
                 reason=rejection_reason or "Gate 2 rejected; reinvestigating D4",
             )
-            return self._execute_d4(run, complaint, extra_instruction=rejection_reason)
+            return self._execute_d4(
+                run,
+                complaint,
+                extra_instruction=rejection_reason,
+                rollback_state=RunState.GATE2_D4,
+            )
 
         self._transition(
             run,

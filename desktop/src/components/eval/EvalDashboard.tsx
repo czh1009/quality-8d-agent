@@ -147,6 +147,12 @@ function ArmCaseCell({
         <span className="font-mono text-[10px] text-ink">
           引用 {item.grounded_citations}/{item.total_citations}
         </span>
+        {(item.total_tokens !== undefined || item.total_latency_ms !== undefined) && (
+          <span className="font-mono text-[10px] text-muted-ink">
+            · {(item.total_tokens ?? 0).toLocaleString()} tok /{" "}
+            {item.total_latency_ms ?? 0}ms
+          </span>
+        )}
       </div>
 
       {item.solvable ? (
@@ -554,6 +560,45 @@ export function EvalDashboard({
               );
             })}
           </div>
+
+          {(fullArm?.summary?.avg_tokens !== undefined ||
+            fullArm?.summary?.avg_latency_ms !== undefined ||
+            baselineArm?.summary?.avg_tokens !== undefined ||
+            baselineArm?.summary?.avg_latency_ms !== undefined) && (
+            <Card className="border-rule">
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-2.5 px-4 text-xs">
+                <span className="font-semibold text-ink">
+                  端到端开销遥测（F-14 Observability）
+                </span>
+                <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+                  <span className="text-forest">
+                    Full Avg Tokens:{" "}
+                    <strong>
+                      {Math.round(fullArm?.summary?.avg_tokens ?? 0).toLocaleString()}
+                    </strong>
+                    {baselineArm?.summary?.avg_tokens !== undefined && (
+                      <span className="text-muted-ink">
+                        {" "}
+                        (Base {Math.round(baselineArm.summary.avg_tokens).toLocaleString()})
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-blueprint">
+                    Full Avg Latency:{" "}
+                    <strong>
+                      {Math.round(fullArm?.summary?.avg_latency_ms ?? 0)} ms
+                    </strong>
+                    {baselineArm?.summary?.avg_latency_ms !== undefined && (
+                      <span className="text-muted-ink">
+                        {" "}
+                        (Base {Math.round(baselineArm.summary.avg_latency_ms)} ms)
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Per-Case Comparison Table */}
           <Card>

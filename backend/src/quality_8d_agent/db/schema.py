@@ -94,8 +94,19 @@ CREATE INDEX IF NOT EXISTS idx_events_run ON run_events(run_id, event_id);
 """
 
 
+def configure_sqlite_connection(conn: sqlite3.Connection) -> None:
+    """Enable foreign keys, busy timeout, and WAL concurrency mode when supported."""
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    row = conn.execute("PRAGMA journal_mode = WAL").fetchone()
+    mode = str(row[0]).lower() if row and len(row) > 0 else ""
+    if mode == "wal":
+        conn.execute("PRAGMA synchronous = NORMAL")
+
+
 def init_schema(conn: sqlite3.Connection, reset: bool = False) -> None:
     """Create tables and indexes, optionally wiping existing tables first."""
+    configure_sqlite_connection(conn)
     if reset:
         conn.executescript(
             """

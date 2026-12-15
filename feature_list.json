@@ -93,6 +93,13 @@
       "description": "新增桌面端/后端可选离线剧本演示模式（不改动默认 Live 行为）、将 desktop 校验纳入 init.ps1、更新根 README.md 阶段 2B 文档、修复 cli.py 过时提示文案与冗余离线归档，并初始化 Git 仓库准备推 GitHub。",
       "status": "done",
       "dependencies": ["F-12"]
+    },
+    {
+      "id": "F-14",
+      "name": "工程韧性与全链路可观测性升级",
+      "description": "修复 D4_INVESTIGATE 异常卡死（Crash-Safe Rollback + ERROR 审计）、为 LLM 客户端增加指数退避重试、全链路采集 Token 与耗时并透传至桌面端与 Eval 报告，并开启 SQLite WAL 并发模式。",
+      "status": "done",
+      "dependencies": ["F-13"]
     }
   ]
 }

@@ -16,6 +16,7 @@ from .report_builder import (
 from .state_machine import (
     ComplaintNotFoundError,
     InvalidStateTransitionError,
+    InvestigationExecutionError,
     Quality8DStateMachine,
     RunNotFoundError,
 )
@@ -25,6 +26,7 @@ __all__ = [
     "ComplaintNotFoundError",
     "DeterministicVerifier",
     "InvalidStateTransitionError",
+    "InvestigationExecutionError",
     "InvestigationPlanner",
     "PlannerOutcome",
     "Quality8DStateMachine",

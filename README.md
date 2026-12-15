@@ -7,8 +7,8 @@
 ## 一、当前项目阶段
 
 - **阶段一（已完成）**：业务痛点深度建模、信任边界设计、高保真模拟数据与评测规范、Agent 顶层黑箱蓝图（见 `docs/01`~`docs/04`，保持只读归档）。
-- **阶段二 A（已完成编码、全量离线验证、通用护栏优化与智谱 GLM 实弹消融评测）**：基于 Python 3.11 + `uv` 完成手写显式状态机、SQLite 持久化、纯 Python 确定性护栏（`CAP-04`）、`EVAL-01`~`EVAL-04` 消融评测套件、FastAPI REST/SSE 服务与 `q8d` CLI（支持默认 `live` 与可选零额度 `offline_demo` 模式）。
-- **阶段二 B（已完成，`desktop/` 现代桌面端工作台 `F-10`~`F-13`）**：基于 **Bun + Electron (`33.4.11`) + React 19 (`Vite 6`) + Tailwind CSS v4 + shadcn/ui + Framer Motion + Tiptap v3 + `KaTeX`** 构建的精密质量取证桌面端工作台，自动托管本地 FastAPI 侧车并打通 SSE 实时取证轨迹、原始单据抽屉溯源、三道人工门控、Tiptap 报告修订持久化、消融评测看板及可选离线演示剧本切换。
+- **阶段二 A（已完成编码、全量离线验证、通用护栏优化、工程韧性与智谱 GLM 实弹消融评测）**：基于 Python 3.11 + `uv` 完成手写显式状态机（含 `D4_INVESTIGATE` 异常安全回滚与 `ERROR` 审计）、SQLite WAL 持久化、纯 Python 确定性护栏（`CAP-04`）、LLM 指数退避重试与全链路 Token/耗时可观测、`EVAL-01`~`EVAL-04` 消融评测套件、FastAPI REST/SSE 服务与 `q8d` CLI（支持默认 `live` 与可选零额度 `offline_demo` 模式）。
+- **阶段二 B（已完成，`desktop/` 现代桌面端工作台 `F-10`~`F-14`）**：基于 **Bun + Electron (`33.4.11`) + React 19 (`Vite 6`) + Tailwind CSS v4 + shadcn/ui + Framer Motion + Tiptap v3 + `KaTeX`** 构建的精密质量取证桌面端工作台，自动托管本地 FastAPI 侧车并打通 SSE 实时取证轨迹、原始单据抽屉溯源、三道人工门控、异常回滚重试提示与 Token/耗时遥测、Tiptap 报告修订持久化、消融评测看板及可选离线演示剧本切换。
 
 ---
 
@@ -113,7 +113,7 @@ bun run start
 ## 六、已验证测试与评测结果
 
 ### 1. 离线测试、数据库初始化与桌面端构建
-- **`uv run pytest -v`**：**33 passed**（覆盖 `tests/conftest.py` 及 `test_db_and_retrieval.py`、`test_verifier.py`、`test_state_machine_offline.py`、`test_eval_offline.py`、`test_api.py`、`test_edge_cases_challenger.py` 共 6 个测试模块，含流出原因内部防线校验、多端点密钥脱敏隔离与零 API Key `offline_demo` 端到端契约）。
+- **`uv run pytest -v`**：**38 passed**（覆盖 `tests/conftest.py` 及 `test_db_and_retrieval.py`、`test_verifier.py`、`test_state_machine_offline.py`、`test_eval_offline.py`、`test_api.py`、`test_edge_cases_challenger.py`、`test_resilience_observability.py` 共 7 个测试模块，含流出原因内部防线校验、多端点密钥脱敏隔离、零 API Key `offline_demo`、SQLite WAL、LLM 指数退避、异常安全回滚恢复与全链路 Token/耗时统计）。
 - **`uv run q8d init-db --reset`**：共写入 **94 条**模拟工厂数据（`complaints_inspection`: **24**、`production_ecn`: **25**、`maintenance_logs`: **21**、`iqc_materials`: **19**、`historical_8d_archive`: **5**，含 `CASE-01`~`CASE-05` 及 60+ 条背景噪音与干扰陷阱记录）。
 - **桌面端校验（`cd desktop; bun run typecheck && bun run build`）**：TypeScript 0 错误；`esbuild` 产出 Electron 主进程与预加载产物，`vite build` 通过 `manualChunks` 零警告完成分包构建。
 

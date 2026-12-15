@@ -126,6 +126,12 @@ export interface CaseRunRecord {
   steps_used: number;
   repairs_used: number;
   tools_covered: string[];
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  total_latency_ms?: number;
+  llm_calls?: number;
+  last_error?: string | null;
   memory_written_case_id: string | null;
   created_at: string;
   updated_at: string;
@@ -140,6 +146,8 @@ export interface EvalSummary {
   eval_04_refusal_rate: number;
   eval_04_checklist_score: number;
   avg_steps: number;
+  avg_tokens?: number;
+  avg_latency_ms?: number;
 }
 
 export interface EvalCaseResult {
@@ -153,6 +161,11 @@ export interface EvalCaseResult {
   steps_used: number;
   repairs_used: number;
   tools_covered: string[];
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  total_latency_ms?: number;
+  llm_calls?: number;
   grounded_citations: number;
   total_citations: number;
   violated: boolean;

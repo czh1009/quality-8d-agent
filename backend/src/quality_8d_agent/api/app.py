@@ -16,10 +16,12 @@ from pydantic import BaseModel, Field
 
 from ..config import Settings
 from ..db.repository import FactoryRepository
+from ..db.schema import configure_sqlite_connection
 from ..db.seed import seed_database
 from ..engine.state_machine import (
     ComplaintNotFoundError,
     InvalidStateTransitionError,
+    InvestigationExecutionError,
     Quality8DStateMachine,
     RunNotFoundError,
 )
@@ -96,6 +98,7 @@ def create_app(
     lock = threading.RLock()
     conn = sqlite3.connect(str(db_path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    configure_sqlite_connection(conn)
     with lock:
         seed_database(conn, reset=False)
 
@@ -219,6 +222,8 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except InvalidStateTransitionError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except InvestigationExecutionError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     @fastapi_app.post("/api/runs/{run_id}/need-info", response_model=CaseRunRecord)
     def post_need_info(run_id: str, req: NeedInfoRequest) -> CaseRunRecord:
@@ -233,6 +238,8 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except InvalidStateTransitionError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except InvestigationExecutionError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -249,6 +256,8 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except InvalidStateTransitionError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except InvestigationExecutionError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     @fastapi_app.post("/api/runs/{run_id}/gate3", response_model=CaseRunRecord)
     def post_gate3(run_id: str, req: Gate3Request) -> CaseRunRecord:
@@ -263,6 +272,8 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except InvalidStateTransitionError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except InvestigationExecutionError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     @fastapi_app.get("/api/records/{source_id}/{record_id}")
     def get_factory_record(source_id: str, record_id: str) -> dict[str, Any]:

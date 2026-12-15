@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from ..models import CaseRunRecord, RunEvent, utc_now_iso
+from .schema import configure_sqlite_connection
 
 
 SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
@@ -88,6 +89,7 @@ class FactoryRepository:
         embedding_client: Any = None,
         lock: threading.RLock | None = None,
     ) -> None:
+        configure_sqlite_connection(conn)
         self.conn = conn
         self.conn.row_factory = sqlite3.Row
         self.embedding_client = embedding_client

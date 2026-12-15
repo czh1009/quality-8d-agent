@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import copy
 import json
+import random
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
@@ -32,6 +34,7 @@ class LLMResponse:
     model: str = ""
     usage: dict[str, int] = field(default_factory=dict)
     raw_message: dict[str, Any] = field(default_factory=dict)
+    latency_ms: int = 0
 
 
 class LLMClientProtocol(Protocol):
@@ -66,6 +69,48 @@ def _build_raw_assistant_message(content: str, tool_calls: list[ToolCallRequest]
     return raw_message
 
 
+def _is_retryable_exception(exc: Exception) -> bool:
+    """Return True only for transient rate-limit, timeout, connection, or 5xx errors."""
+    if isinstance(
+        exc,
+        (
+            openai.AuthenticationError,
+            openai.PermissionDeniedError,
+            openai.BadRequestError,
+        ),
+    ):
+        return False
+
+    msg_lower = str(exc).lower()
+    if any(
+        marker in msg_lower
+        for marker in (
+            "余额不足",
+            "无可用资源包",
+            "insufficient_quota",
+            "overdue-payment",
+            "invalid_api_key",
+        )
+    ):
+        return False
+
+    if isinstance(
+        exc,
+        (
+            openai.RateLimitError,
+            openai.APITimeoutError,
+            openai.APIConnectionError,
+            openai.InternalServerError,
+            TimeoutError,
+            ConnectionError,
+        ),
+    ):
+        return True
+
+    status_code = getattr(exc, "status_code", None)
+    return isinstance(status_code, int) and status_code in {408, 429, 500, 502, 503, 504}
+
+
 class OpenAICompatibleClient:
     """OpenAI-compatible chat completions client (Zhipu glm-4-flash default)."""
 
@@ -75,6 +120,9 @@ class OpenAICompatibleClient:
         base_url: str = "https://open.bigmodel.cn/api/paas/v4/",
         model: str = "glm-4-flash",
         timeout: float = 60.0,
+        max_retries: int = 2,
+        retry_base_delay: float = 0.75,
+        sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         if not api_key or not api_key.strip():
             raise ValueError("API key is required for OpenAICompatibleClient")
@@ -82,6 +130,9 @@ class OpenAICompatibleClient:
         self.base_url = base_url
         self.model = model
         self.timeout = timeout
+        self.max_retries = max(0, int(max_retries))
+        self.retry_base_delay = max(0.0, float(retry_base_delay))
+        self._sleep_fn = sleep_fn
         self._client = openai.OpenAI(
             api_key=self._api_key,
             base_url=self.base_url,
@@ -91,7 +142,8 @@ class OpenAICompatibleClient:
     def __repr__(self) -> str:
         return (
             f"OpenAICompatibleClient(base_url={self.base_url!r}, "
-            f"model={self.model!r}, timeout={self.timeout!r})"
+            f"model={self.model!r}, timeout={self.timeout!r}, "
+            f"max_retries={self.max_retries!r})"
         )
 
     def chat(
@@ -114,14 +166,25 @@ class OpenAICompatibleClient:
         if response_format is not None:
             kwargs["response_format"] = response_format
 
-        try:
-            response = self._client.chat.completions.create(**kwargs)
-        except Exception as exc:
-            err_msg = str(exc)
-            if self._api_key and self._api_key in err_msg:
-                err_msg = err_msg.replace(self._api_key, "[REDACTED]")
-                raise RuntimeError(f"LLM API request failed: {err_msg}") from None
-            raise
+        response = None
+        t0 = time.perf_counter()
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self._client.chat.completions.create(**kwargs)
+                break
+            except Exception as exc:
+                if attempt < self.max_retries and _is_retryable_exception(exc):
+                    jitter = random.uniform(0.0, 0.25 * self.retry_base_delay)
+                    delay = self.retry_base_delay * (2**attempt) + jitter
+                    if delay > 0.0:
+                        self._sleep_fn(delay)
+                    continue
+                err_msg = str(exc)
+                if self._api_key and self._api_key in err_msg:
+                    err_msg = err_msg.replace(self._api_key, "[REDACTED]")
+                    raise RuntimeError(f"LLM API request failed: {err_msg}") from None
+                raise
+        latency_ms = max(0, int((time.perf_counter() - t0) * 1000))
 
         choice = response.choices[0]
         msg = choice.message
@@ -186,6 +249,7 @@ class OpenAICompatibleClient:
             model=getattr(response, "model", None) or self.model,
             usage=usage_dict,
             raw_message=raw_message,
+            latency_ms=latency_ms,
         )
 
 
@@ -239,6 +303,7 @@ class ScriptedLLMClient:
                 model=resp.model or "scripted",
                 usage=dict(resp.usage),
                 raw_message=_build_raw_assistant_message(resp.content, resp.tool_calls),
+                latency_ms=resp.latency_ms,
             )
         return resp
 
@@ -256,4 +321,6 @@ def create_llm_client(settings: Settings) -> LLMClientProtocol:
         base_url=settings.llm_base_url,
         model=settings.llm_model,
         timeout=settings.request_timeout_seconds,
+        max_retries=settings.llm_max_retries,
+        retry_base_delay=settings.llm_retry_base_delay,
     )

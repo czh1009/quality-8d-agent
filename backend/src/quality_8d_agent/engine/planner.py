@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -42,6 +43,11 @@ class PlannerOutcome:
     repairs_used: int
     tools_covered: list[str]
     forced_need_info: bool = False
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    total_latency_ms: int = 0
+    llm_calls: int = 0
 
 
 def parse_d4_submission(raw_text: str) -> D4Submission | None:
@@ -287,6 +293,11 @@ class InvestigationPlanner:
         tools_covered_set: set[str] = set(run.tools_covered)
         steps_used = 0
         repairs_used = 0
+        prompt_tokens = 0
+        completion_tokens = 0
+        total_tokens = 0
+        total_latency_ms = 0
+        llm_calls = 0
         last_content = ""
         last_verification: VerificationResult | None = None
         violations_history: list[VerificationViolation] = []
@@ -335,11 +346,26 @@ class InvestigationPlanner:
 
         while steps_used < self.max_steps:
             steps_used += 1
+            step_t0 = time.perf_counter()
             response = self.llm.chat(
                 messages=messages,
                 tools=tool_schemas,
                 tool_choice="auto",
             )
+            step_elapsed_ms = max(0, int((time.perf_counter() - step_t0) * 1000))
+            step_latency_ms = response.latency_ms if response.latency_ms > 0 else step_elapsed_ms
+            usage = response.usage or {}
+            pt = int(usage.get("prompt_tokens", 0) or 0)
+            ct = int(usage.get("completion_tokens", 0) or 0)
+            tt = int(usage.get("total_tokens", 0) or 0)
+            if tt == 0 and (pt > 0 or ct > 0):
+                tt = pt + ct
+            prompt_tokens += pt
+            completion_tokens += ct
+            total_tokens += tt
+            total_latency_ms += step_latency_ms
+            llm_calls += 1
+
             if response.content:
                 last_content = response.content
 
@@ -450,6 +476,11 @@ class InvestigationPlanner:
                     repairs_used=repairs_used,
                     tools_covered=sorted(tools_covered_set),
                     forced_need_info=False,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    total_latency_ms=total_latency_ms,
+                    llm_calls=llm_calls,
                 )
 
             verification = self.verifier.verify(
@@ -467,6 +498,8 @@ class InvestigationPlanner:
                         "decision": candidate_submission.decision,
                         "checked_citations": verification.checked_citations,
                         "timeline_checked": verification.timeline_checked,
+                        "step_latency_ms": step_latency_ms,
+                        "step_tokens": tt,
                     },
                     steps_used,
                 )
@@ -477,6 +510,11 @@ class InvestigationPlanner:
                     repairs_used=repairs_used,
                     tools_covered=sorted(tools_covered_set),
                     forced_need_info=False,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    total_latency_ms=total_latency_ms,
+                    llm_calls=llm_calls,
                 )
 
             violations_history = list(verification.violations)
@@ -485,6 +523,8 @@ class InvestigationPlanner:
                 {
                     "repairs_used": repairs_used,
                     "violations": [v.model_dump() for v in verification.violations],
+                    "step_latency_ms": step_latency_ms,
+                    "step_tokens": tt,
                 },
                 steps_used,
             )
@@ -517,6 +557,11 @@ class InvestigationPlanner:
                 repairs_used=repairs_used,
                 tools_covered=sorted(tools_covered_set),
                 forced_need_info=False,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                total_latency_ms=total_latency_ms,
+                llm_calls=llm_calls,
             )
 
         checklist = build_fallback_follow_up_checklist(
@@ -550,6 +595,11 @@ class InvestigationPlanner:
             repairs_used=repairs_used,
             tools_covered=sorted(tools_covered_set),
             forced_need_info=True,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+            total_latency_ms=total_latency_ms,
+            llm_calls=llm_calls,
         )
 
 
