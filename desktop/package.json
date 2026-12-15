@@ -12,6 +12,7 @@
     "build:electron": "bun run scripts/build-electron.ts",
     "build:renderer": "vite build",
     "build": "bun run build:electron && bun run build:renderer",
+    "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "dev:renderer": "vite --host 127.0.0.1 --port 5173",
     "dev": "bun run scripts/dev.ts",

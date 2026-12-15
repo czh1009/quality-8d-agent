@@ -23,8 +23,8 @@ echo "=== uv run q8d eval --mode ablation --offline ==="
 uv run q8d eval --mode ablation --offline --output eval_reports/eval_ablation_offline_latest.json
 
 if command -v bun >/dev/null 2>&1 && [ -d "$SCRIPT_DIR/desktop/node_modules" ]; then
-  echo "=== desktop typecheck & build ==="
-  (cd "$SCRIPT_DIR/desktop" && bun run typecheck && bun run build)
+  echo "=== desktop test, typecheck & build ==="
+  (cd "$SCRIPT_DIR/desktop" && bun test && bun run typecheck && bun run build)
 fi
 
 echo "=== Verification Complete ==="

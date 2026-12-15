@@ -25,6 +25,7 @@ from ..engine.state_machine import (
     Quality8DStateMachine,
     RunNotFoundError,
 )
+from ..eval.runner import run_eval
 from ..llm.client import LLMClientProtocol
 from ..llm.embeddings import create_embedding_client
 from ..models import CaseRunRecord, ExecutionMode, RunState
@@ -296,6 +297,27 @@ def create_app(
         if not reports:
             raise HTTPException(status_code=404, detail="No evaluation reports found.")
         return reports[0]
+
+    @fastapi_app.post("/api/demo/reset-db")
+    def reset_demo_database() -> dict[str, Any]:
+        with lock:
+            counts = seed_database(conn, reset=True)
+        return {"status": "ok", "counts": counts}
+
+    @fastapi_app.post("/api/eval-reports/run-offline")
+    def trigger_offline_eval() -> dict[str, Any]:
+        out_path = resolved_settings.resolve_eval_reports_dir() / "eval_ablation_offline_latest.json"
+        report, written_path = run_eval(
+            mode="ablation",
+            live=False,
+            settings=resolved_settings,
+            output_path=out_path,
+        )
+        return {
+            "status": "ok",
+            "report": report,
+            "report_path": str(written_path),
+        }
 
     return fastapi_app
 

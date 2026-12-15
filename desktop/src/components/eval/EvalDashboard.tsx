@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Play,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -36,7 +37,9 @@ import type {
 export interface EvalDashboardProps {
   reports: EvalReport[];
   loading: boolean;
+  runningEval?: boolean;
   onRefresh: () => void;
+  onRunOfflineEval?: () => void;
   onInspect: (sourceId: SourceId, recordId: string) => void;
 }
 
@@ -201,7 +204,9 @@ function ArmCaseCell({
 export function EvalDashboard({
   reports,
   loading,
+  runningEval = false,
   onRefresh,
+  onRunOfflineEval,
   onInspect,
 }: EvalDashboardProps) {
   const [filter, setFilter] = useState<ReportFilter>("all");
@@ -365,10 +370,22 @@ export function EvalDashboard({
                 ))}
               </div>
 
+              {onRunOfflineEval && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={loading || runningEval}
+                  onClick={onRunOfflineEval}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {runningEval ? "评测执行中..." : "运行离线消融"}
+                </Button>
+              )}
+
               <Button
                 size="sm"
                 variant="outline"
-                disabled={loading}
+                disabled={loading || runningEval}
                 onClick={onRefresh}
               >
                 <RefreshCw

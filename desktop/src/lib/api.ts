@@ -206,6 +206,21 @@ export async function fetchEvalReports(): Promise<EvalReport[]> {
   return res.reports;
 }
 
+export function resetDemoDatabase(): Promise<{
+  status: string;
+  counts: Record<string, number>;
+}> {
+  return apiFetch("/api/demo/reset-db", { method: "POST" });
+}
+
+export function runOfflineEval(): Promise<{
+  status: string;
+  report: EvalReport;
+  report_path: string;
+}> {
+  return apiFetch("/api/eval-reports/run-offline", { method: "POST" });
+}
+
 export interface RunEventStreamHandlers {
   onEvent: (ev: RunEvent) => void;
   onOpen?: () => void;

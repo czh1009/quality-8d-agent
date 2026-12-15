@@ -15,6 +15,7 @@ import {
   List,
   ListOrdered,
   Pencil,
+  Printer,
   Quote,
   Redo2,
   RotateCcw,
@@ -158,9 +159,21 @@ export function ReportEditorPanel({
     URL.revokeObjectURL(url);
   };
 
+  const handlePrintPdf = () => {
+    if (!value) return;
+    if (mode !== "preview") {
+      setMode("preview");
+      requestAnimationFrame(() => {
+        setTimeout(() => window.print(), 80);
+      });
+      return;
+    }
+    window.print();
+  };
+
   return (
-    <Card className="border-rule">
-      <CardHeader className="border-b border-rule/80 py-3 space-y-2.5">
+    <Card className="border-rule print-report-surface">
+      <CardHeader className="border-b border-rule/80 py-3 space-y-2.5 no-print">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle className="flex items-center gap-2 text-xs">
@@ -196,6 +209,10 @@ export function ReportEditorPanel({
             <Button size="sm" variant="outline" onClick={handleDownloadMarkdown}>
               <Download className="h-3.5 w-3.5" />
               导出 .md
+            </Button>
+            <Button size="sm" variant="outline" onClick={handlePrintPdf}>
+              <Printer className="h-3.5 w-3.5" />
+              打印 / 导出 PDF
             </Button>
           </div>
         </div>
@@ -327,7 +344,7 @@ export function ReportEditorPanel({
         )}
 
         {mode === "preview" && (
-          <ScrollArea className="h-[520px]">
+          <ScrollArea className="h-[520px] print-scroll-reset">
             <div className="forensic-prose p-5">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm, remarkMath]}
@@ -382,7 +399,7 @@ export function ReportEditorPanel({
           ))}
 
         {editable && isDirty && (
-          <div className="border-t border-amber-warn/30 bg-amber-warn/8 px-4 py-2 text-[11px] text-amber-warn">
+          <div className="border-t border-amber-warn/30 bg-amber-warn/8 px-4 py-2 text-[11px] text-amber-warn no-print">
             当前修订已暂存：切回「人机协同门控」Tab 并点击{" "}
             <span className="font-semibold">
               {run.state === "GATE2_D4"

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   AlertOctagon,
@@ -46,6 +47,12 @@ export function EventTimeline({
   busy,
   onInspect,
 }: EventTimelineProps) {
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [events.length]);
+
   return (
     <Card className="flex flex-col h-[640px]">
       <CardHeader className="shrink-0 border-b border-rule/80 py-3 px-4">
@@ -282,6 +289,7 @@ export function EventTimeline({
               );
             })
           )}
+          <div ref={endRef} />
         </CardContent>
       </ScrollArea>
     </Card>

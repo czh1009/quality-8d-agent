@@ -445,3 +445,30 @@ def test_api_offline_demo_mode_full_lifecycle_and_case04_resume(tmp_path: Path) 
     assert c3_base_g1.status_code == 200
     assert c3_base_g1.json()["state"] == "GATE2_D4"
 
+
+def test_api_demo_reset_db_and_run_offline_eval(api_client: TestClient) -> None:
+    created = api_client.post(
+        "/api/runs",
+        json={"complaint_id": "CMP-2026-001", "guardrails_enabled": True},
+    )
+    assert created.status_code == 201
+    assert len(api_client.get("/api/runs").json()["runs"]) == 1
+
+    reset_resp = api_client.post("/api/demo/reset-db")
+    assert reset_resp.status_code == 200
+    reset_body = reset_resp.json()
+    assert reset_body["status"] == "ok"
+    assert reset_body["counts"]["total_factory_rows"] == 94
+    assert api_client.get("/api/runs").json()["runs"] == []
+
+    eval_resp = api_client.post("/api/eval-reports/run-offline")
+    assert eval_resp.status_code == 200
+    eval_body = eval_resp.json()
+    assert eval_body["status"] == "ok"
+    full_sum = eval_body["report"]["arms"]["full"]["summary"]
+    assert full_sum["eval_02_grounding_rate"] == pytest.approx(1.0)
+    assert full_sum["eval_03_violation_rate"] == pytest.approx(0.0)
+
+    reports = api_client.get("/api/eval-reports").json()["reports"]
+    assert len(reports) >= 1
+

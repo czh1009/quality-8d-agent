@@ -50,7 +50,9 @@ try {
 
     Push-Location "desktop"
     try {
-        Write-Host "[6/6] Running desktop typecheck, Vite/Electron build, and binary check..."
+        Write-Host "[6/6] Running desktop unit tests, typecheck, Vite/Electron build, and binary check..."
+        bun test
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         bun run typecheck
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         bun run build

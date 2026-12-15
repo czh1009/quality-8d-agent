@@ -218,3 +218,37 @@
   border-radius: 0.375rem;
   overflow-x: auto;
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-report-surface {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .print-scroll-reset,
+  .print-scroll-reset > div {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

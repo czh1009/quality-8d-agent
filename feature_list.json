@@ -100,6 +100,13 @@
       "description": "修复 D4_INVESTIGATE 异常卡死（Crash-Safe Rollback + ERROR 审计）、为 LLM 客户端增加指数退避重试、全链路采集 Token 与耗时并透传至桌面端与 Eval 报告，并开启 SQLite WAL 并发模式。",
       "status": "done",
       "dependencies": ["F-13"]
+    },
+    {
+      "id": "F-15",
+      "name": "面试现场演示闭环与前端自动化测试补齐",
+      "description": "新增一键重置工厂库与界面触发离线消融评测接口/交互、SSE 时间轴自动滚动、标准化 8D 报告打印/导出 PDF 样式，并补齐持久化 desktop bun test 单元测试纳入 init 门控。",
+      "status": "done",
+      "dependencies": ["F-14"]
     }
   ]
 }

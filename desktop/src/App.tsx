@@ -7,6 +7,7 @@ import {
   Database,
   Play,
   RefreshCw,
+  RotateCcw,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -43,11 +44,14 @@ import {
   fetchRuns,
   getApiBaseUrl,
   openRunEventStream,
+  resetDemoDatabase,
+  runOfflineEval,
   submitGate1,
   submitGate2,
   submitGate3,
   submitNeedInfo,
 } from "@/lib/api";
+import { mergeEvents } from "@/lib/events";
 import { cn } from "@/lib/utils";
 import type {
   BackendStatus,
@@ -103,23 +107,6 @@ function getServerReportMarkdown(run: CaseRunRecord | null): string {
   return run.report_markdown || run.human_edited_markdown || "";
 }
 
-function mergeEvents(existing: RunEvent[], incoming: RunEvent[]): RunEvent[] {
-  if (incoming.length === 0) return existing;
-  const byId = new Map<string, RunEvent>();
-  for (const ev of [...existing, ...incoming]) {
-    const key =
-      ev.event_id !== null && ev.event_id !== undefined
-        ? `id:${ev.event_id}`
-        : `tmp:${ev.step_no}:${ev.event_type}:${ev.created_at}`;
-    byId.set(key, ev);
-  }
-  return Array.from(byId.values()).sort((a, b) => {
-    const ida = a.event_id ?? Number.MAX_SAFE_INTEGER;
-    const idb = b.event_id ?? Number.MAX_SAFE_INTEGER;
-    return ida - idb;
-  });
-}
-
 export function App() {
   const hasDesktopBridge =
     typeof window !== "undefined" && Boolean(window.desktopBridge);
@@ -142,6 +129,8 @@ export function App() {
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [restarting, setRestarting] = useState<boolean>(false);
+  const [resettingDemo, setResettingDemo] = useState<boolean>(false);
+  const [runningOfflineEval, setRunningOfflineEval] = useState<boolean>(false);
   const [evidenceTarget, setEvidenceTarget] = useState<EvidenceTarget | null>(
     null,
   );
@@ -421,6 +410,39 @@ export function App() {
     }
   };
 
+  const handleResetDemoDb = async () => {
+    setResettingDemo(true);
+    setActionError(null);
+    try {
+      await resetDemoDatabase();
+      setActiveRunId(null);
+      setEvents([]);
+      await loadWorkspaceData();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "重置演示数据库失败",
+      );
+    } finally {
+      setResettingDemo(false);
+    }
+  };
+
+  const handleRunOfflineEval = async () => {
+    setRunningOfflineEval(true);
+    setActionError(null);
+    try {
+      await runOfflineEval();
+      const latestReports = await fetchEvalReports();
+      setEvalReports(latestReports);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "运行离线消融评测失败",
+      );
+    } finally {
+      setRunningOfflineEval(false);
+    }
+  };
+
   const runsForSelectedComplaint = useMemo(
     () => runs.filter((r) => r.complaint_id === selectedComplaintId),
     [runs, selectedComplaintId],
@@ -559,11 +581,11 @@ export function App() {
             </p>
           )}
 
-          <div className="flex gap-1.5 pt-0.5">
+          <div className="flex flex-col gap-1.5 pt-0.5">
             <Button
               variant="outline"
               size="sm"
-              disabled={restarting || loadingData}
+              disabled={restarting || loadingData || resettingDemo}
               onClick={() => void handleRestartOrRefresh()}
               className="w-full h-7 border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white text-[11px]"
             >
@@ -574,6 +596,18 @@ export function App() {
                 )}
               />
               {hasDesktopBridge ? "重启侧车" : "刷新状态"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={resettingDemo || actionBusy || loadingData}
+              onClick={() => void handleResetDemoDb()}
+              className="w-full h-7 border-white/15 bg-white/5 text-white/85 hover:bg-white/10 hover:text-white text-[11px]"
+            >
+              <RotateCcw
+                className={cn("h-3 w-3", resettingDemo && "animate-spin")}
+              />
+              {resettingDemo ? "重置中..." : "重置演示库"}
             </Button>
           </div>
         </div>
@@ -592,7 +626,7 @@ export function App() {
                     : "CAP-04 消融评测与门控证据看板"}
                 </h1>
                 <Badge variant="blueprint" className="font-mono">
-                  Phase 2B · F-14 Resilient &amp; Observable
+                  Phase 2B · F-15 Demo &amp; Tested
                 </Badge>
               </div>
               <div className="mt-1.5">
@@ -667,7 +701,7 @@ export function App() {
             {activeTab === "workbench" ? (
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 {/* Left Column: DS-01 Complaint Queue + Run Launcher */}
-                <div className="xl:col-span-4 space-y-3.5">
+                <div className="xl:col-span-4 space-y-3.5 no-print">
                   <Card>
                     <CardHeader className="pb-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -875,7 +909,7 @@ export function App() {
                   {activeRun ? (
                     <>
                       {/* Active Run Telemetry Bar */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule bg-surface px-4 py-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule bg-surface px-4 py-2.5 no-print">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-xs font-semibold text-ink">
                             {activeRun.run_id}
@@ -954,7 +988,7 @@ export function App() {
                               setRightTab(v === "report" ? "report" : "gate")
                             }
                           >
-                            <TabsList>
+                            <TabsList className="no-print">
                               <TabsTrigger value="gate">
                                 人机协同门控 ({activeRun.state})
                               </TabsTrigger>
@@ -969,7 +1003,7 @@ export function App() {
                               </TabsTrigger>
                             </TabsList>
 
-                            <TabsContent value="gate">
+                            <TabsContent value="gate" className="no-print">
                               <HumanGatePanel
                                 run={activeRun}
                                 busy={actionBusy}
@@ -1025,7 +1059,7 @@ export function App() {
                           </Tabs>
                         </div>
 
-                        <div className="2xl:col-span-5">
+                        <div className="2xl:col-span-5 no-print">
                           <EventTimeline
                             events={events}
                             sseLive={sseLive}
@@ -1054,7 +1088,9 @@ export function App() {
               <EvalDashboard
                 reports={evalReports}
                 loading={loadingData}
+                runningEval={runningOfflineEval}
                 onRefresh={() => void loadWorkspaceData()}
+                onRunOfflineEval={() => void handleRunOfflineEval()}
                 onInspect={handleInspectEvidence}
               />
             )}
