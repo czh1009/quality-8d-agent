@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = Field(default=60.0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
     llm_retry_base_delay: float = Field(default=0.75, ge=0.0, le=30.0)
+    llm_reasoning_effort: str = Field(default="")
 
     def resolve_api_key(self) -> str:
         """Return endpoint-appropriate API key without leaking secrets."""

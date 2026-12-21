@@ -122,6 +122,7 @@ class OpenAICompatibleClient:
         timeout: float = 60.0,
         max_retries: int = 2,
         retry_base_delay: float = 0.75,
+        reasoning_effort: str = "",
         sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         if not api_key or not api_key.strip():
@@ -132,11 +133,13 @@ class OpenAICompatibleClient:
         self.timeout = timeout
         self.max_retries = max(0, int(max_retries))
         self.retry_base_delay = max(0.0, float(retry_base_delay))
+        self.reasoning_effort = reasoning_effort.strip()
         self._sleep_fn = sleep_fn
         self._client = openai.OpenAI(
             api_key=self._api_key,
             base_url=self.base_url,
             timeout=self.timeout,
+            max_retries=0,
         )
 
     def __repr__(self) -> str:
@@ -165,6 +168,8 @@ class OpenAICompatibleClient:
                 kwargs["tool_choice"] = tool_choice
         if response_format is not None:
             kwargs["response_format"] = response_format
+        if self.reasoning_effort:
+            kwargs["reasoning_effort"] = self.reasoning_effort
 
         response = None
         t0 = time.perf_counter()
@@ -323,4 +328,5 @@ def create_llm_client(settings: Settings) -> LLMClientProtocol:
         timeout=settings.request_timeout_seconds,
         max_retries=settings.llm_max_retries,
         retry_base_delay=settings.llm_retry_base_delay,
+        reasoning_effort=settings.llm_reasoning_effort,
     )

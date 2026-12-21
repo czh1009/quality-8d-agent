@@ -403,6 +403,12 @@ def _run_arm(
                 )
 
             per_case.append(case_entry)
+            if live:
+                print(
+                    f"[live][{arm_name}] {spec.case_id} -> {run.state.value} "
+                    f"(steps={run.steps_used}, tokens={run.total_tokens}, {run.total_latency_ms}ms)",
+                    flush=True,
+                )
     finally:
         conn.close()
 

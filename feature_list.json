@@ -62,8 +62,8 @@
     {
       "id": "F-09",
       "name": "GLM 实弹召回调优与第二轮消融验证",
-      "description": "针对首轮 eval_ablation_20261213_160903.json 暴露的 CASE-03/05 压线 PASS 过度拒答与 CASE-01 流出原因混用历史话术问题进行通用优化，在守住 EVAL-02=100% 与 EVAL-03=0% 前提下将 EVAL-01 提升至 100% 并更新 README.md。",
-      "status": "pending",
+      "description": "修复 OpenAI SDK 隐藏乘法重试（max_retries=0）并新增可选 LLM_REASONING_EFFORT 透传与 live 逐案进度日志；完成 glm-5.3-flash（reasoning_effort=low）第二轮实弹消融（eval_ablation_20261221_160315.json）：Full 达成 EVAL-01=1.0000（Baseline 0.7500）、EVAL-02=1.0000、EVAL-03=0.0000（Baseline 0.2000）、EVAL-04=1.0000（Baseline 0.0000），avg_steps 3.6->2.2、avg_tokens 15052.2->12335.8、avg_latency_ms 31092.2->27983.2，并更新 README.md。",
+      "status": "done",
       "dependencies": ["F-08"]
     },
     {

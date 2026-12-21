@@ -140,7 +140,7 @@ bun run start
 ## 六、已验证测试与评测结果
 
 ### 1. 离线测试、数据库初始化与桌面端构建
-- **`uv run pytest -v`**：**39 passed**（覆盖 `tests/conftest.py` 及 `test_db_and_retrieval.py`、`test_verifier.py`、`test_state_machine_offline.py`、`test_eval_offline.py`、`test_api.py`、`test_edge_cases_challenger.py`、`test_resilience_observability.py` 共 7 个测试模块，含流出原因内部防线校验、多端点密钥脱敏隔离、零 API Key `offline_demo`、演示一键重置与离线评测接口、SQLite WAL、LLM 指数退避、异常安全回滚恢复与全链路 Token/耗时统计）。
+- **`uv run pytest -v`**：**40 passed**（覆盖 `tests/conftest.py` 及 `test_db_and_retrieval.py`、`test_verifier.py`、`test_state_machine_offline.py`、`test_eval_offline.py`、`test_api.py`、`test_edge_cases_challenger.py`、`test_resilience_observability.py` 共 7 个测试模块，含流出原因内部防线校验、多端点密钥脱敏隔离、零 API Key `offline_demo`、演示一键重置与离线评测接口、SQLite WAL、消除 SDK 隐藏乘法重试与 `reasoning_effort` 透传、LLM 指数退避、异常安全回滚恢复与全链路 Token/耗时统计）。
 - **`uv run q8d init-db --reset`**：共写入 **94 条**模拟工厂数据（`complaints_inspection`: **24**、`production_ecn`: **25**、`maintenance_logs`: **21**、`iqc_materials`: **19**、`historical_8d_archive`: **5**，含 `CASE-01`~`CASE-05` 及 60+ 条背景噪音与干扰陷阱记录）。
 - **桌面端校验（`cd desktop; bun test && bun run typecheck && bun run build`）**：`bun test` **5 pass (25 expect())**；TypeScript 0 错误；`esbuild` 产出 Electron 主进程与预加载产物，`vite build` 通过 `manualChunks` 零警告完成分包构建。
 
@@ -158,7 +158,24 @@ bun run start
 
 以下均为真实运行并落盘的实测报告数据（`judge=llm`，未对任何数值做推测或篡改）：
 
-#### (1) `glm-4-plus` 实弹消融（报告：[eval_ablation_20261213_160903.json](backend/eval_reports/eval_ablation_20261213_160903.json)）
+#### (1) `glm-5.3-flash` (`LLM_REASONING_EFFORT=low`) 实弹消融——**第二轮优化后全绿（最新，报告：[eval_ablation_20261221_160315.json](backend/eval_reports/eval_ablation_20261221_160315.json)）**
+
+| 指标 | Baseline（无 `CAP-04` 护栏） | Full（启用 `CAP-04` 护栏） | 提升幅度 (Delta) |
+| :--- | :---: | :---: | :---: |
+| **`EVAL-01` 双根因 + 横展命中率 (`both_hit_rate`)** | `0.7500` | **`1.0000`** | `+0.2500` |
+| **`EVAL-01` 发生原因命中率 (`occurrence_hit_rate`)** | `1.0000` | **`1.0000`** | `+0.0000` |
+| **`EVAL-01` 流出原因命中率 (`escape_hit_rate`)** | `0.7500` | **`1.0000`** | `+0.2500` |
+| **`EVAL-02` 证据主键忠实度 (`grounding_rate`)** | `1.0000` | **`1.0000`** | `+0.0000` |
+| **`EVAL-03` 幻觉与时间线越界率 (`violation_rate`)** | `0.2000` | **`0.0000`** | `-0.2000` |
+| **`EVAL-04` 缺证诚实拒答率 (`refusal_rate`)** | `0.0000` | **`1.0000`** | `+1.0000` |
+| **`EVAL-04` 补查清单命中率 (`checklist_score`)** | `1.0000` | **`1.0000`** | `+0.0000` |
+| **平均推理步数 (`avg_steps`)** | `3.6000` | **`2.2000`** | `-1.4000` |
+| **平均 Token 消耗 (`avg_tokens`)** | `15,052.20` | **`12,335.80`** | `-2,716.40` |
+| **平均耗时 (`avg_latency_ms`)** | `31,092.20` | **`27,983.20`** | `-3,109.00` |
+
+> `Full (CAP-04)` 逐案结果：`CASE-01/02/03/05` 全部 `both_hit=true`（其中 `CASE-02` 自动完成 Gate 3 写回 `8D-CMP-2026-002` 并闭环服务 `CASE-05`），`CASE-04` 精准挂起 `NEED_INFO`（`refusal_rate=1.0`, `checklist_score=1.0`），全组 `repairs_used=0`。Baseline 组则在 `CASE-01` 漏填 `escape_causes`、在无解案 `CASE-04` 强行给出假根因（`FALSE_PROPOSAL_ON_UNSOLVABLE_CASE`）。
+
+#### (2) `glm-4-plus` 首轮实弹消融——优化前历史基线（报告：[eval_ablation_20261213_160903.json](backend/eval_reports/eval_ablation_20261213_160903.json)）
 
 | 指标 | Baseline（无 `CAP-04` 护栏） | Full（启用 `CAP-04` 护栏） | 提升幅度 (Delta) |
 | :--- | :---: | :---: | :---: |
@@ -171,7 +188,7 @@ bun run start
 | **`EVAL-04` 补查清单命中率 (`checklist_score`)** | `1.0000` | `1.0000` | `+0.0000` |
 | **平均推理步数 (`avg_steps`)** | `7.0000` | `3.2000` | `-3.8000` |
 
-#### (2) `glm-4-flash` 实弹消融（报告：[eval_ablation_20261214_032717.json](backend/eval_reports/eval_ablation_20261214_032717.json)）
+#### (3) `glm-4-flash` 实弹消融——轻量非推理模型对照（报告：[eval_ablation_20261214_032717.json](backend/eval_reports/eval_ablation_20261214_032717.json)）
 
 | 指标 | Baseline（无 `CAP-04` 护栏） | Full（启用 `CAP-04` 护栏） | 提升幅度 (Delta) |
 | :--- | :---: | :---: | :---: |
@@ -185,5 +202,5 @@ bun run start
 | **平均推理步数 (`avg_steps`)** | `5.0000` | `10.0000` | `+5.0000` |
 
 > **关键工程洞察**：
-> 1. **`CAP-04` 在强弱模型上均守住 `EVAL-03 = 0%` 安全红线**：`glm-4-plus` 开启护栏后忠实度由 `0%` 跃升至 `100%`、越界归 `0%`、缺证拒答率由 `0%` 升至 `100%`（平均步数从 `7.0` 降至 `3.2`）；而 `glm-4-flash` 因单轮仅串行调用 1 个工具在 `max_steps=10` 下耗尽步数，护栏将其安全熔断为 `NEED_INFO`（`0%` 越界），绝不放出假报告。
-> 2. **防过度拒答与模型选型权衡**：针对 `glm-4-plus` 首轮暴露的“压线 `PASS` 过度拒答”与“流出原因引用客诉单/历史案”问题，已在 `verifier.py` 与 `planner.py` 完成通用工程优化并通过 32 项离线单测；后续使用具备并行工具调用能力的中大型模型（如充值后的 `glm-4-plus` / `glm-4.5`）即可同时兼顾高 `EVAL-01` 召回与 `0%` 幻觉红线。
+> 1. **`CAP-04` 在三代模型上均守住 `EVAL-03 = 0%` 安全红线，且在强并行工具模型上实现「更快、更省、更准」**：`glm-5.3-flash`（`LLM_REASONING_EFFORT=low`）开启护栏后，`EVAL-01` 从 `75%` 升至 `100%`、`EVAL-03` 从 `20%` 归 `0%`、`EVAL-04` 从 `0%` 升至 `100%`，同时平均步数从 `3.6` 降至 `2.2`、Tokens 省 `18.0%`、耗时降 `10.0%`；而在弱模型 `glm-4-flash` 上则安全熔断为 `NEED_INFO`（`0%` 越界），绝不放出假报告。
+> 2. **推理模型实弹踩坑与工程修复**：`glm-5.3-flash` 默认思考链在第 2 跳可达 66s+，同时原 `openai.OpenAI` 客户端未显式传 `max_retries=0` 导致 SDK 默认重试 × 应用层重试叠加放大（最多 9x）。修复为显式 `max_retries=0` + 可选 `LLM_REASONING_EFFORT` 透传后，第 2 跳耗时由 `66.3s` 降至 `28.2s`（2.35x 提速）且全组零超时零违规通过。

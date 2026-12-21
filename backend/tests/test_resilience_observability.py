@@ -287,3 +287,43 @@ def test_planner_and_eval_accumulate_tokens_and_latency(
         assert case["llm_calls"] == 2
         assert case["total_tokens"] == 260 + 310
         assert case["total_latency_ms"] == 30
+
+
+def test_openai_client_disables_sdk_hidden_retries_and_forwards_reasoning_effort(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    init_kwargs: list[dict[str, Any]] = []
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs: Any) -> None:
+            init_kwargs.append(kwargs)
+            self.chat = SimpleNamespace(
+                completions=SimpleNamespace(create=self._create)
+            )
+            self.captured_calls: list[dict[str, Any]] = []
+
+        def _create(self, **kwargs: Any) -> Any:
+            self.captured_calls.append(kwargs)
+            return SimpleNamespace(
+                model="glm-test",
+                usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5, total_tokens=15),
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(content="OK", tool_calls=None)
+                    )
+                ],
+            )
+
+    monkeypatch.setattr(openai, "OpenAI", FakeOpenAI)
+
+    # Default (empty reasoning_effort) omits the field and forces SDK max_retries=0
+    c_default = OpenAICompatibleClient(api_key="dummy-key")
+    assert init_kwargs[-1]["max_retries"] == 0
+    c_default.chat(messages=[{"role": "user", "content": "hi"}])
+    assert "reasoning_effort" not in c_default._client.captured_calls[-1]
+
+    # Explicit reasoning_effort is forwarded
+    c_low = OpenAICompatibleClient(api_key="dummy-key", reasoning_effort="low")
+    assert init_kwargs[-1]["max_retries"] == 0
+    c_low.chat(messages=[{"role": "user", "content": "hi"}])
+    assert c_low._client.captured_calls[-1]["reasoning_effort"] == "low"
