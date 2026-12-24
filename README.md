@@ -38,6 +38,25 @@ flowchart LR
 
 ---
 
+## 实机界面预览（Electron + React 19 桌面端工作台）
+
+### 1. 白箱取证工作台与原始单据溯源抽屉（`CASE-02` · `GATE2_D4`）
+点击任意证据徽章即可滑出右侧溯源抽屉，实时核对数据库主键、8 项结构化台账字段及完工时间线防越界校验结果：
+
+![白箱取证工作台与原始单据溯源抽屉](docs/assets/workbench-gate2-evidence.png)
+
+### 2. 结构化 8D 报告编辑器与三道人工门控（`GATE3_CLOSE`）
+内置 Tiptap v3 在线修订、带可点击 `[DS-XX / ID]` 引用徽章的白箱预览与 Markdown 原文三态切换，支持一键导出 `.md` 与标准化 A4 PDF 打印：
+
+![结构化 8D 报告编辑器与白箱预览](docs/assets/workbench-tiptap-report.png)
+
+### 3. `glm-5.3-flash` 实弹消融评测看板（`eval_ablation_20261221_160315`）
+直观对比 `Baseline` 与 `Full (CAP-04)` 五维指标、端到端 Token/耗时遥测及逐案 LLM-as-a-Judge 裁决依据（`EVAL-01: 75% → 100%`、`EVAL-03: 20% → 0%`、`EVAL-04: 0% → 100%`）：
+
+![glm-5.3-flash 实弹消融评测看板](docs/assets/eval-dashboard-live.png)
+
+---
+
 ## 二、自上而下阅读路线图（推荐按顺序通读）
 
 | 顺序 | 文档 | 一句话导读 |

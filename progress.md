@@ -1,6 +1,6 @@
 # Project Progress Log
 
-- **Last Updated**: 2026-12-21
+- **Last Updated**: 2026-12-24
 - **Current State**: **全部 16 项特性（`F-01`~`F-16`）100% 完成并通过实弹消融 + CI 验证**——涵盖阶段一痛点蓝图（`F-01`~`F-02`）、阶段 2A 后端内核与 GLM 实弹首/次轮消融（`F-03`~`F-09`）、阶段 2B Electron + React 19 桌面端工作台（`F-10`~`F-12`）、可选离线演示模式与收口（`F-13`）、工程韧性与全链路可观测性（`F-14`）、现场演示闭环与前端 `bun test`（`F-15`），以及 GitHub Actions CI + 门面文档升级（`F-16`）。
 
 ---
@@ -20,6 +20,7 @@
     - `EVAL-04`：`0.0000` → **`1.0000`**（`+1.0000`），`checklist_score=1.0000`
     - `avg_steps`：`3.6` → **`2.2`**；`avg_tokens`：`15,052.2` → **`12,335.8`**；`avg_latency_ms`：`31,092.2` → **`27,983.2`**。
   - 更新根 [`README.md`](README.md) 加入三代实测对比表与推理模型调优洞察。
+- **门面视觉升级（桌面端实机截图）**：采集 3 张高清桌面端实机截图（[`workbench-gate2-evidence.png`](docs/assets/workbench-gate2-evidence.png)、[`workbench-tiptap-report.png`](docs/assets/workbench-tiptap-report.png)、[`eval-dashboard-live.png`](docs/assets/eval-dashboard-live.png)）并嵌入根 [`README.md`](README.md)。
 - **`F-16`（GitHub 作品集门面与持续集成 CI）**：
   - 新增双端 [`ci.yml`](.github/workflows/ci.yml)（`backend`：Python 3.12 + `uv` 静态编译、39 项 `pytest`、DB 重置与离线消融；`desktop`：Bun 单元测试、TypeScript 类型检查与 Electron/Vite 生产构建）。
   - 新增 [`.gitattributes`](.gitattributes)（规范跨平台 `LF`/`CRLF` 换行与二进制资产）与 MIT [`LICENSE`](LICENSE)。
@@ -41,5 +42,4 @@
 ## Next
 
 1. 将项目转化为面试简历要点、2–3 分钟项目陈述与深挖 Q&A 攻防（或启动 1v1 模拟面试）。
-2. 如需增强 GitHub 门面视觉效果，可启动桌面端录制/截取 2–3 张真实界面截图放入 `docs/assets/` 并嵌入 `README.md`。
-3. 面试演示前执行 `cd desktop; bun run start`，支持「离线演示剧本」零网络风险演示，或配置 `LLM_REASONING_EFFORT=low` 演示 `glm-5.3-flash` 实弹推理。
+2. 面试演示前执行 `cd desktop; bun run start`，支持「离线演示剧本」零网络风险演示，或配置 `LLM_REASONING_EFFORT=low` 演示 `glm-5.3-flash` 实弹推理。
